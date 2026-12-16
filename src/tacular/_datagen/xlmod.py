@@ -105,7 +105,10 @@ def _find_inherited_properties(
     return None, None, None
 
 
-def _entries(terms: list[dict[str, Any]]) -> Iterator[XlmodInfo]:
+SKIP_REASONS = ("obsolete", "with no formula and no mass")
+
+
+def _entries(terms: list[dict[str, Any]], counts: dict[str, int] | None = None) -> Iterator[XlmodInfo]:
     # Build lookup table for quick term access
     term_lookup = _build_term_lookup(terms)
 
@@ -115,6 +118,8 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[XlmodInfo]:
         term_id = term_id.replace("XLMOD:", "")
 
         if is_obsolete(term):
+            if counts is not None:
+                counts["obsolete"] += 1
             continue
 
         property_values: dict[str, list[str]] = {}
@@ -289,6 +294,8 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[XlmodInfo]:
             and calc_mono is None
             and calc_avg is None
         ):
+            if counts is not None:
+                counts["with no formula and no mass"] += 1
             continue
 
         yield XlmodInfo(
@@ -305,9 +312,19 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[XlmodInfo]:
         )
 
 
-def build(obo_path: str | Path) -> tuple[str, list[XlmodInfo]]:
-    """Parse ``obo_path`` and return ``(version, infos)``."""
+def build_with_skips(obo_path: str | Path) -> tuple[str, list[XlmodInfo], dict[str, int]]:
+    """Return the version, kept entries and nonzero skip counts in reporting order."""
     with open(obo_path) as f:
         version = get_obo_metadata(f).get("data-version", "unknown")
         terms = read_obo(f)
-    return version, list(_entries(terms))
+
+    counts = dict.fromkeys(SKIP_REASONS, 0)
+    infos = list(_entries(terms, counts))
+    skipped = {reason: count for reason, count in counts.items() if count}
+    return version, infos, skipped
+
+
+def build(obo_path: str | Path) -> tuple[str, list[XlmodInfo]]:
+    """Parse ``obo_path`` and return ``(version, infos)``."""
+    version, infos, _skipped = build_with_skips(obo_path)
+    return version, infos

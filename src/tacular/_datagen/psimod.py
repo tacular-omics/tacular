@@ -30,12 +30,17 @@ OBO_URL = "https://raw.githubusercontent.com/HUPO-PSI/psi-mod-CV/master/PSI-MOD.
 logger = logging.getLogger(__name__)
 
 
-def _entries(terms: list[dict[str, Any]]) -> Iterator[PsimodInfo]:
+SKIP_REASONS = ("obsolete", "with no mass difference")
+
+
+def _entries(terms: list[dict[str, Any]], counts: dict[str, int] | None = None) -> Iterator[PsimodInfo]:
     for term in terms:
         term_id, term_name = get_id_and_name(term)
         term_id = term_id.replace("MOD:", "")
 
         if is_obsolete(term):
+            if counts is not None:
+                counts["obsolete"] += 1
             continue
 
         property_values: dict[str, list[str]] = {}
@@ -185,20 +190,29 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[PsimodInfo]:
         )
 
 
-def build(obo_path: str | Path) -> tuple[str, list[PsimodInfo]]:
-    """Parse ``obo_path`` and return ``(version, infos)``."""
+def build_with_skips(obo_path: str | Path) -> tuple[str, list[PsimodInfo], dict[str, int]]:
+    """Return the version, kept entries and nonzero skip counts in reporting order."""
     with open(obo_path) as f:
         version = get_obo_metadata(f).get("data-version", "unknown")
         terms = read_obo(f)
 
-    infos = [
-        info
-        for info in _entries(terms)
-        if not (
+    counts = dict.fromkeys(SKIP_REASONS, 0)
+    infos: list[PsimodInfo] = []
+    for info in _entries(terms, counts):
+        if (
             info.formula is None
             and info.monoisotopic_mass is None
             and info.average_mass is None
             and info.dict_composition is None
-        )
-    ]
+        ):
+            counts["with no mass difference"] += 1
+        else:
+            infos.append(info)
+    skipped = {reason: count for reason, count in counts.items() if count}
+    return version, infos, skipped
+
+
+def build(obo_path: str | Path) -> tuple[str, list[PsimodInfo]]:
+    """Parse ``obo_path`` and return ``(version, infos)``."""
+    version, infos, _skipped = build_with_skips(obo_path)
     return version, infos

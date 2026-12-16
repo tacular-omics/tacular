@@ -55,12 +55,21 @@ def _single(property_values: dict[str, list[str]], key: str) -> str | None:
     return vals[0] if vals else None
 
 
-def _entries(terms: list[dict[str, Any]]) -> Iterator[UnimodInfo]:
+SKIP_REASONS = ("obsolete", "root node", "with no formula and no mass")
+
+
+def _entries(terms: list[dict[str, Any]], counts: dict[str, int] | None = None) -> Iterator[UnimodInfo]:
     for term in terms:
         term_id, term_name = get_id_and_name(term)
         term_id = term_id.replace("UNIMOD:", "")
 
-        if is_obsolete(term) or term_name == "unimod root node":
+        if is_obsolete(term):
+            if counts is not None:
+                counts["obsolete"] += 1
+            continue
+        if term_name == "unimod root node":
+            if counts is not None:
+                counts["root node"] += 1
             continue
 
         property_values: dict[str, list[str]] = {}
@@ -136,6 +145,8 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[UnimodInfo]:
             avg = comp_avg_mass
 
         if formula is None and mono is None and avg is None:
+            if counts is not None:
+                counts["with no formula and no mass"] += 1
             continue
 
         yield UnimodInfo(
@@ -148,9 +159,19 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[UnimodInfo]:
         )
 
 
-def build(obo_path: str | Path) -> tuple[str, list[UnimodInfo]]:
-    """Parse ``obo_path`` and return ``(version, infos)``."""
+def build_with_skips(obo_path: str | Path) -> tuple[str, list[UnimodInfo], dict[str, int]]:
+    """Return the version, kept entries and nonzero skip counts in reporting order."""
     with open(obo_path) as f:
         version = get_obo_metadata(f).get("date", "")
         terms = read_obo(f)
-    return version, list(_entries(terms))
+
+    counts = dict.fromkeys(SKIP_REASONS, 0)
+    infos = list(_entries(terms, counts))
+    skipped = {reason: count for reason, count in counts.items() if count}
+    return version, infos, skipped
+
+
+def build(obo_path: str | Path) -> tuple[str, list[UnimodInfo]]:
+    """Parse ``obo_path`` and return ``(version, infos)``."""
+    version, infos, _skipped = build_with_skips(obo_path)
+    return version, infos

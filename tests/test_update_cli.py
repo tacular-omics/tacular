@@ -386,3 +386,10 @@ def test_bundled_ptmlist_skip_counts():
     assert len(infos) == 440
     assert skipped == {"crosslink": 159, "with no formula and no mass": 151}
     assert uniprot_ptm.build(OBO_DIR / "ptmlist.txt")[1] == infos
+
+
+def test_update_reports_skipped_psimod_records(capsys):
+    update_mod.update(["psimod"], offline=OBO_DIR)
+    out = capsys.readouterr().out
+    assert "note: skipped 509 psimod source records (145 obsolete, 364 with no mass difference); 1607 kept" in out
+    assert "psimod: 1607 entries" in out
