@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `tacular update` reports skipped source records by reason and the number of entries
+  kept for PSI-MOD, RESID, UniMod, XLMOD and GNOme.
+
 ### Fixed
 
 - `PROTEASE_LOOKUP["Thermolysin"].regex` is now the PSI-MS controlled vocabulary's own

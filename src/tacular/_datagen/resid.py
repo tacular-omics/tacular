@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -211,31 +212,42 @@ def _entries(terms: list[dict[str, Any]]) -> Iterator[ResidInfo]:
             )
 
 
-def build(obo_path: str | Path) -> tuple[str, list[ResidInfo]]:
-    """Parse ``obo_path`` and return ``(version, infos)``."""
+SKIP_REASONS = ("obsolete", "with no RESID ID", "with duplicate RESID IDs", "with no mass difference")
+
+
+def build_with_skips(obo_path: str | Path) -> tuple[str, list[ResidInfo], dict[str, int]]:
+    """Return the version, kept entries and nonzero skip counts in reporting order."""
     with open(obo_path) as f:
         version = get_obo_metadata(f).get("data-version", "unknown")
         terms = read_obo(f)
 
-    resid_entries = list(_entries(terms))
+    counts = dict.fromkeys(SKIP_REASONS, 0)
+    # One definition can cite several IDs. Drop every occurrence of a repeated
+    # ID before filtering masses, and report a skip only if the whole term was lost.
+    groups = [list(_entries([term])) for term in terms]
+    frequencies = Counter(mod.id for group in groups for mod in group)
+    infos: list[ResidInfo] = []
+    for term, group in zip(terms, groups, strict=True):
+        if is_obsolete(term):
+            counts["obsolete"] += 1
+        elif not group:
+            counts["with no RESID ID"] += 1
+        elif not (unique := [mod for mod in group if frequencies[mod.id] == 1]):
+            counts["with duplicate RESID IDs"] += 1
+        elif (
+            unique[0].formula is None
+            and unique[0].monoisotopic_mass is None
+            and unique[0].average_mass is None
+            and unique[0].dict_composition is None
+        ):
+            counts["with no mass difference"] += 1
+        else:
+            infos.extend(unique)
+    skipped = {reason: count for reason, count in counts.items() if count}
+    return version, infos, skipped
 
-    # Drop RESID ids that appear more than once, matching upstream dedup behavior.
-    seen_ids: set[str] = set()
-    dup_ids: set[str] = set()
-    for mod in resid_entries:
-        if mod.id in seen_ids:
-            dup_ids.add(mod.id)
-        seen_ids.add(mod.id)
-    resid_entries = [mod for mod in resid_entries if mod.id not in dup_ids]
 
-    infos = [
-        mod
-        for mod in resid_entries
-        if not (
-            mod.formula is None
-            and mod.monoisotopic_mass is None
-            and mod.average_mass is None
-            and mod.dict_composition is None
-        )
-    ]
+def build(obo_path: str | Path) -> tuple[str, list[ResidInfo]]:
+    """Parse ``obo_path`` and return ``(version, infos)``."""
+    version, infos, _skipped = build_with_skips(obo_path)
     return version, infos
