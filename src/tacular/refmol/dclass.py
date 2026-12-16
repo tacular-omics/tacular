@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any, Self
 
 from .._util import _round
 from ..elements import ElementInfo
@@ -55,3 +56,16 @@ class RefMolInfo(_CompositionCache):
             "average_mass": _round(self.average_mass, float_precision),
             "composition": dict(self.dict_composition),
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            name=data["name"],
+            label_type=data["label_type"],
+            molecule_type=data["molecule_type"],
+            formula=data["formula"],
+            monoisotopic_mass=data["monoisotopic_mass"],
+            average_mass=data["average_mass"],
+            dict_composition=data["composition"],
+        )

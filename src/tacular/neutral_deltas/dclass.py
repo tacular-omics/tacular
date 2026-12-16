@@ -5,6 +5,7 @@ formula, mass, composition, and the amino acids it can occur at.
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any, Self
 
 from .._util import _round
 from ..elements.dclass import ElementInfo
@@ -65,3 +66,16 @@ class NeutralDeltaInfo(_CompositionCache):
             "average_mass": _round(self.average_mass, float_precision),
             "composition": dict(self.dict_composition),
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            formula=data["formula"],
+            name=data["name"],
+            description=data["description"],
+            amino_acids=frozenset(data["amino_acids"]),
+            monoisotopic_mass=data["monoisotopic_mass"],
+            average_mass=data["average_mass"],
+            dict_composition=data["composition"],
+        )
