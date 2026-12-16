@@ -12,9 +12,11 @@ group of CH3", "For more details and the calculation [of w] see the d ion"): eac
 ion replaces one hydrogen on the beta carbon of the generic remnant with that group.
 """
 
+from collections import Counter
+
 import pytest
 
-from tacular import ELEMENT_LOOKUP
+from tacular import ELEMENT_LOOKUP, FRAGMENT_ION_LOOKUP
 from tacular.ion_types import IonType
 from tacular.ion_types.data import ION_TYPE_DICT
 
@@ -65,6 +67,23 @@ def test_offset_mass_matches_mzpaf(ion_type):
     info = ION_TYPE_DICT[ion_type]
     assert info.monoisotopic_mass == pytest.approx(_mass(MZPAF_OFFSETS[ion_type]), abs=1e-6)
     assert info.average_mass == pytest.approx(_mass(MZPAF_OFFSETS[ion_type], False), abs=1e-6)
+
+
+@pytest.mark.parametrize("f", ["a", "b", "c"])
+@pytest.mark.parametrize("b", ["x", "y", "z"])
+def test_internal_offset_is_sum_minus_water(f, b):
+    forward = FRAGMENT_ION_LOOKUP[f]
+    backward = FRAGMENT_ION_LOOKUP[b]
+    internal = FRAGMENT_ION_LOOKUP[f + b]
+    water = 2 * ELEMENT_LOOKUP["H"].get_mass() + ELEMENT_LOOKUP["O"].get_mass()
+    expected_mass = forward.monoisotopic_mass + backward.monoisotopic_mass - water
+    assert internal.monoisotopic_mass == pytest.approx(expected_mass, abs=2e-6)
+
+    expected = Counter(forward.dict_composition)
+    expected.update(backward.dict_composition)
+    expected.subtract({"H": 2, "O": 1})
+    got = {k: v for k, v in (internal.dict_composition or {}).items() if v}
+    assert got == {k: v for k, v in expected.items() if v}
 
 
 @pytest.mark.parametrize(("heavier", "lighter"), [("da", "db"), ("wa", "wb")])
