@@ -1,7 +1,9 @@
 """The ``ProteaseInfo`` dataclass: a protease's cleavage regex and identifying names."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any, Self
 
 __all__ = ["ProteaseInfo"]
 
@@ -33,3 +35,13 @@ class ProteaseInfo:
             "full_name": self.full_name,
             "regex": self.regex,
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            full_name=data["full_name"],
+            regex=data["regex"],
+        )

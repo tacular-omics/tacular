@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any, Self
 
 from .._util import _round
 from ..elements import ElementInfo
@@ -74,3 +75,18 @@ class AminoAcidInfo(_CompositionCache):
             "is_mass_ambiguous": self.is_mass_ambiguous,
             "is_ambiguous": self.is_ambiguous,
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            three_letter_code=data["three_letter_code"],
+            formula=data.get("formula"),
+            monoisotopic_mass=data.get("monoisotopic_mass"),
+            average_mass=data.get("average_mass"),
+            dict_composition=data.get("composition"),
+            is_mass_ambiguous=data.get("is_mass_ambiguous", False),
+            is_ambiguous=data.get("is_ambiguous", False),
+        )
