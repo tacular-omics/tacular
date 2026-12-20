@@ -5,7 +5,8 @@
 ### Added
 
 - `tacular update` reports skipped source records by reason and the number of entries
-  kept for PSI-MOD, RESID, UniMod, XLMOD and GNOme.
+  kept for PSI-MOD, RESID, UNIMOD, XLMOD and GNOme, as it already did for UniProt-PTM.
+  (#85, thanks @hunkyukang)
 
 ### Fixed
 
