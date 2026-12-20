@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.3.0] (2026-12-19)
+
 ### Added
 
 - `tacular update` reports skipped source records by reason and the number of entries
