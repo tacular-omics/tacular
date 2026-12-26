@@ -7,6 +7,7 @@ Masses are computed from ``dict_composition`` with the bundled element table
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any, Self
 
 from .._util import _ReadOnlyDict, _round
 from ..constants import ELECTRON_MASS
@@ -71,6 +72,17 @@ class ReporterIonInfo(_CompositionCache):
             "tag_composition": dict(self.tag_dict_composition),
             "tag_monoisotopic_mass": _round(self.tag_monoisotopic_mass, float_precision),
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            channel=data["channel"],
+            dict_composition=data["composition"],
+            tag_unimod_id=data["tag_unimod_id"],
+            tag_unimod_name=data["tag_unimod_name"],
+            tag_dict_composition=data["tag_composition"],
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +162,18 @@ class IsobaricTagInfo(_CompositionCache):
             "aliases": list(self.aliases),
         }
 
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            name=data["name"],
+            unimod_id=data["unimod_id"],
+            unimod_name=data["unimod_name"],
+            dict_composition=data["composition"],
+            reporter_ions=tuple(ReporterIonInfo.from_dict(ion) for ion in data["reporter_ions"]),
+            aliases=tuple(data.get("aliases", ())),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class SilacLabelInfo(_CompositionCache):
@@ -201,3 +225,15 @@ class SilacLabelInfo(_CompositionCache):
             "average_mass": _round(self.average_mass, float_precision),
             "aliases": list(self.aliases),
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            name=data["name"],
+            residue=data["residue"],
+            unimod_id=data["unimod_id"],
+            unimod_name=data["unimod_name"],
+            dict_composition=data["composition"],
+            aliases=tuple(data.get("aliases", ())),
+        )
