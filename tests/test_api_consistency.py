@@ -107,6 +107,26 @@ def test_monosaccharide_info_is_frozen_slotted_dataclass():
     assert isinstance(info, OboEntity)
 
 
+# --- 2. serialization ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("lookup", ALL_LOOKUPS, ids=_ids(ALL_LOOKUPS))
+def test_every_entry_round_trips_through_dict(lookup):
+    kwargs = {} if lookup is PROTEASE_LOOKUP else {"float_precision": None}
+    for info in lookup:
+        data = info.to_dict(**kwargs)
+        rebuilt = type(info).from_dict(data)
+        assert rebuilt == info
+        assert rebuilt.to_dict(**kwargs) == data
+
+
+def test_from_dict_missing_optional_key():
+    info = AA_LOOKUP["A"]
+    data = info.to_dict(float_precision=None)
+    del data["is_ambiguous"]
+    assert type(info).from_dict(data) == info
+
+
 # --- 3. non-string keys -------------------------------------------------------
 
 BAD_KEYS = [None, 1.5, object(), [], {}]

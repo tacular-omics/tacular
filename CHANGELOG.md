@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- All lookup entries and reporter ions now support `from_dict()`. Use
+  `to_dict(float_precision=None)` where supported to preserve full precision.
+
 ## [2.3.0] (2026-12-19)
 
 ### Added

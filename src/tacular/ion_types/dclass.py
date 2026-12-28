@@ -7,6 +7,7 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Flag, auto
+from typing import Any, Self
 
 from .._util import _round
 from ..elements import ElementInfo
@@ -136,3 +137,19 @@ class FragmentIonInfo(_CompositionCache):
                 if flag is not IonTypeProperty.NONE and flag.name is not None and flag in self.properties
             ],
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        properties = IonTypeProperty.NONE
+        for name in data.get("properties", ()):
+            properties |= IonTypeProperty[name]
+        return cls(
+            id=data["id"],
+            name=data["name"],
+            formula=data.get("formula"),
+            monoisotopic_mass=data.get("monoisotopic_mass"),
+            average_mass=data.get("average_mass"),
+            dict_composition=data.get("composition"),
+            properties=properties,
+        )

@@ -1,5 +1,6 @@
 """The ``ElementInfo`` dataclass: a chemical element or one specific isotope of it."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Self
 
@@ -164,6 +165,19 @@ class ElementInfo(_CachedHash):
             "average_mass": _round(self.average_mass, float_precision),
             "is_monoisotopic": self.is_monoisotopic,
         }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Reconstruct an entry from its :meth:`to_dict` representation."""
+        return cls(
+            number=data["number"],
+            symbol=data["symbol"],
+            mass_number=data.get("mass_number"),
+            mass=data["mass"],
+            abundance=data.get("abundance"),
+            average_mass=data["average_mass"],
+            is_monoisotopic=data.get("is_monoisotopic"),
+        )
 
     def __repr__(self) -> str:
         """Eval-ish repr including all fields."""
