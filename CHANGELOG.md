@@ -6,8 +6,14 @@
 
 - All lookup entries and reporter ions now support `from_dict()`. Use
   `to_dict(float_precision=None)` where supported to preserve full precision.
+
+## [2.3.0] (2026-12-19)
+
+### Added
+
 - `tacular update` reports skipped source records by reason and the number of entries
-  kept for PSI-MOD, RESID, UniMod, XLMOD and GNOme.
+  kept for PSI-MOD, RESID, UNIMOD, XLMOD and GNOme, as it already did for UniProt-PTM.
+  (#85, thanks @hunkyukang)
 
 ### Fixed
 
